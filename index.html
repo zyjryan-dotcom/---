@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Atlas 的中文课 - 看图识物</title>
+    <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --bg: #f8faff;
+            --card: #ffffff;
+            --text: #2c3e50;
+            --accent: #ff7043;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            margin: 0; padding: 20px;
+            background: var(--bg);
+            font-family: 'Noto Sans SC', sans-serif;
+            display: flex; flex-direction: column; align-items: center;
+        }
+
+        /* 启动遮罩 */
+        #shield {
+            position: fixed; inset: 0; background: var(--primary);
+            z-index: 1000; color: white; display: flex;
+            flex-direction: column; align-items: center; justify-content: center;
+            cursor: pointer; text-align: center;
+        }
+
+        .card {
+            background: var(--card); border-radius: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            width: 100%; max-width: 500px;
+            padding: 30px; text-align: center;
+            position: relative; margin-top: 20px;
+        }
+
+        .image-box {
+            font-size: 80px; margin-bottom: 20px;
+            height: 120px; display: flex; align-items: center; justify-content: center;
+        }
+
+        .q-text {
+            font-family: 'Ma Shan Zheng', cursive;
+            font-size: 2.5rem; color: var(--text); margin: 10px 0;
+        }
+
+        .e-text { color: #95a5a6; font-size: 1.1rem; margin-bottom: 30px; }
+
+        .btn-grid { display: flex; flex-direction: column; gap: 15px; }
+
+        .ans-btn {
+            background: #f1f4f8; border: 2px solid transparent;
+            padding: 20px; border-radius: 18px; font-size: 1.5rem;
+            font-family: 'Ma Shan Zheng', cursive; cursor: pointer;
+            transition: all 0.2s; color: var(--text);
+        }
+
+        .ans-btn:active { transform: scale(0.98); }
+        .ans-btn.correct { background: #4caf50; color: white; border-color: #388e3c; }
+
+        .nav-controls {
+            margin-top: 30px; display: flex; gap: 20px;
+        }
+
+        .nav-btn {
+            padding: 12px 30px; border-radius: 50px; border: none;
+            background: var(--text); color: white; font-weight: bold; cursor: pointer;
+        }
+
+        .progress { margin-bottom: 10px; color: var(--primary); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="shield" onclick="boot()">
+        <div style="font-size: 5rem;">🍎</div>
+        <h2>点击开始 Atlas 的中文课</h2>
+        <p>Click to start learning</p>
+    </div>
+
+    <div class="progress" id="prog-info">1 / 10</div>
+    
+    <div class="card">
+        <div class="image-box" id="display-emoji">❓</div>
+        <div class="q-text" id="q-zh">这是什么</div>
+        <div class="e-text" id="q-en">What is this</div>
+
+        <div class="btn-grid" id="ans-list"></div>
+    </div>
+
+    <div class="nav-controls">
+        <button class="nav-btn" onclick="prev()">上一个</button>
+        <button class="nav-btn" style="background: var(--accent);" onclick="next()">下一个</button>
+    </div>
+
+    <script>
+        const studyData = [
+            { q: "你好，Atlas", e: "Hello, Atlas", a: ["你好，Atlas", "你好，老师"], emoji: "👋" },
+            { q: "再见，Atlas", e: "Bye, Atlas", a: ["再见，Atlas", "再见，老师"], emoji: "🙋‍♂️" },
+            { q: "这是什么", e: "What is this", a: ["这是苹果", "这是橘子"], emoji: "🍎" },
+            { q: "这是什么", e: "What is this", a: ["这是橘子", "这是香蕉"], emoji: "🍊" },
+            { q: "这是什么", e: "What is this", a: ["这是香蕉", "这是草莓"], emoji: "🍌" },
+            { q: "这是什么", e: "What is this", a: ["这是草莓", "这是土豆"], emoji: "🍓" },
+            { q: "这是什么", e: "What is this", a: ["这是土豆", "这是铅笔"], emoji: "🥔" },
+            { q: "这是什么", e: "What is this", a: ["这是铅笔", "这是水笔"], emoji: "✏️" },
+            { q: "这是什么", e: "What is this", a: ["这是水笔", "这是书"], emoji: "🖊️" },
+            { q: "这是什么", e: "What is this", a: ["这是书", "这是纸"], emoji: "📖" },
+            { q: "这是什么", e: "What is this", a: ["这是纸", "这是铅笔"], emoji: "📜" }
+        ];
+
+        let index = 0;
+        const synth = window.speechSynthesis;
+
+        function boot() {
+            synth.speak(new SpeechSynthesisUtterance(""));
+            document.getElementById('shield').style.display = 'none';
+            render();
+        }
+
+        function render() {
+            const item = studyData[index];
+            document.getElementById('prog-info').textContent = `${index + 1} / ${studyData.length}`;
+            document.getElementById('display-emoji').textContent = item.emoji;
+            document.getElementById('q-zh').textContent = item.q;
+            document.getElementById('q-en').textContent = item.e;
+
+            const list = document.getElementById('ans-list');
+            list.innerHTML = '';
+            
+            item.a.forEach(text => {
+                const btn = document.createElement('button');
+                btn.className = 'ans-btn';
+                btn.textContent = text;
+                btn.onclick = () => {
+                    document.querySelectorAll('.ans-btn').forEach(b => b.classList.remove('correct'));
+                    btn.classList.add('correct');
+                    speak(text);
+                };
+                list.appendChild(btn);
+            });
+
+            speak(item.q);
+        }
+
+        function speak(text) {
+            synth.cancel();
+            const msg = new SpeechSynthesisUtterance(text);
+            msg.lang = 'zh-CN';
+            msg.rate = 0.8;
+            
+            // 自动匹配最自然的声音
+            const voices = synth.getVoices();
+            const preferred = voices.find(v => v.name.includes('Xiaoxiao') || v.lang === 'zh-CN');
+            if (preferred) msg.voice = preferred;
+            
+            synth.speak(msg);
+        }
+
+        function next() {
+            index = (index + 1) % studyData.length;
+            render();
+        }
+
+        function prev() {
+            index = (index - 1 + studyData.length) % studyData.length;
+            render();
+        }
+
+        // 预加载语音包
+        window.speechSynthesis.onvoiceschanged = () => synth.getVoices();
+    </script>
+</body>
+</html>
